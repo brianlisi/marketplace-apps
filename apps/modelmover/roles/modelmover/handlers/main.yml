@@ -1,5 +1,5 @@
 ---
-- name: reboot if driver newly installed
+- name: Reboot if driver newly installed
   ansible.builtin.reboot:
     msg: "Rebooting to load NVIDIA driver"
     reboot_timeout: 600
