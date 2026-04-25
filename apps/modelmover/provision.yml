@@ -30,3 +30,18 @@
           vllm_gpu_memory_utilization: {{ vllm_gpu_memory_utilization | default(0.90) }}
           vllm_dtype: "{{ vllm_dtype | default('') }}"
           vllm_quantization: "{{ vllm_quantization | default('') }}"
+          bundle_open_webui: {{ bundle_open_webui | default(true) }}
+          open_webui_version: "{{ open_webui_version | default('v0.6.10') }}"
+          open_webui_admin_email: "{{ open_webui_admin_email | default('') }}"
+
+    # Generate the WebUI admin password once at provision time and persist it.
+    # Mirrors apps/linode-marketplace-open-webui/provision.yml. Surfaced to the
+    # operator on the deployed instance via /root/modelmover-credentials.txt.
+    - name: Generate Open WebUI admin password
+      ansible.builtin.blockinfile:
+        insertafter: EOF
+        marker: "# {mark} ANSIBLE MANAGED OPEN WEBUI PASSWORD"
+        path: group_vars/linode/vars
+        block: |
+          open_webui_admin_password: "{{ lookup('password', '/dev/null length=32 chars=ascii_letters,digits') }}"
+      when: (bundle_open_webui | default(true)) | bool

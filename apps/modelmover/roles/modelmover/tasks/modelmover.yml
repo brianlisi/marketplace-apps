@@ -29,19 +29,38 @@
   delay: 10
   until: chat_check.status == 200
 
-- name: Open port 8000 on UFW for inbound API traffic
+- name: Open port 8000 on UFW for inbound API traffic (unbundled mode only)
   community.general.ufw:
     rule: allow
     port: '8000'
     proto: tcp
+  when: not ((bundle_open_webui | default(true)) | bool)
 
-- name: Write deploy summary to /root/modelmover-deploy.txt
+- name: Write deploy summary (bundled mode — chat URL surfaced)
   ansible.builtin.copy:
     dest: /root/modelmover-deploy.txt
     mode: '0644'
     content: |
-      ModelMover v0.1 deployment summary
-      ===================================
+      ModelMover v0.2 deployment summary (Open WebUI bundled)
+      ========================================================
+      Model:        {{ huggingface_model_id }}
+      Deployed at:  {{ ansible_date_time.iso8601 }}
+
+      Chat URL:     https://{{ _domain }}/
+      Admin email:  {{ open_webui_admin_email }}
+      Credentials:  /root/modelmover-credentials.txt   (mode 0600)
+
+      vLLM API:     internal-only on the docker network (not publicly exposed).
+                    For direct API access, redeploy with -e bundle_open_webui=false.
+  when: (bundle_open_webui | default(true)) | bool
+
+- name: Write deploy summary (unbundled mode — v0.1 API endpoint)
+  ansible.builtin.copy:
+    dest: /root/modelmover-deploy.txt
+    mode: '0644'
+    content: |
+      ModelMover v0.2 deployment summary (vLLM-only, no WebUI)
+      =========================================================
       Model:        {{ huggingface_model_id }}
       Deployed at:  {{ ansible_date_time.iso8601 }}
       Endpoint:     http://{{ ansible_default_ipv4.address }}:8000
@@ -57,3 +76,4 @@
       Drop into existing OpenAI-API client code:
         export OPENAI_API_BASE=http://{{ ansible_default_ipv4.address }}:8000/v1
         export OPENAI_API_KEY=not-needed
+  when: not ((bundle_open_webui | default(true)) | bool)

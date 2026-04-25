@@ -1,6 +1,12 @@
 ---
-# Common tasks: UFW firewall baseline.
+# Common tasks: UFW firewall baseline + (when bundling Open WebUI) hostname
+# helper so _domain / default_dns are available to Nginx + certbot_ssl.
 # Mirrors upstream gpt-oss role/common.
+
+- name: Set up hostname (sets _domain for Nginx + Let's Encrypt)
+  ansible.builtin.import_role:
+    name: hostname
+  when: (bundle_open_webui | default(true)) | bool
 
 - name: Apply UFW firewall rules
   ansible.builtin.import_tasks: ufw_rules.yml

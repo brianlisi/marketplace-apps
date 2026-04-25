@@ -10,11 +10,30 @@
       huggingface_model_id is required.
       Set it via UDF or extra-vars (e.g. -e huggingface_model_id=mistralai/Mistral-7B-Instruct-v0.3).
 
+- name: Validate Open WebUI admin email is set when bundling
+  ansible.builtin.assert:
+    that:
+      - open_webui_admin_email is defined
+      - open_webui_admin_email | length > 0
+    fail_msg: >
+      open_webui_admin_email is required when bundle_open_webui=true.
+      Set it via UDF or extra-vars (e.g. -e open_webui_admin_email=admin@example.com),
+      or pass -e bundle_open_webui=false to skip the WebUI bundle.
+  when: (bundle_open_webui | default(true)) | bool
+
 - name: Install NVIDIA drivers and container toolkit
   ansible.builtin.import_tasks: drivers.yml
 
-- name: Install Docker and run vLLM container with user-provided model
+- name: Install Docker and run vLLM (+ Open WebUI when bundled) containers
   ansible.builtin.import_tasks: containers.yml
+
+- name: Configure Open WebUI initial admin account
+  ansible.builtin.import_tasks: open_webui_setup.yml
+  when: (bundle_open_webui | default(true)) | bool
+
+- name: Configure Nginx reverse proxy and Let's Encrypt SSL
+  ansible.builtin.import_tasks: nginx.yml
+  when: (bundle_open_webui | default(true)) | bool
 
 - name: Verify endpoint health and write deploy summary
   ansible.builtin.import_tasks: modelmover.yml

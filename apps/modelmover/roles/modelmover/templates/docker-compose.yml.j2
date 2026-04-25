@@ -8,8 +8,15 @@ services:
     container_name: vllm
     restart: unless-stopped
     shm_size: 8g
+{% if bundle_open_webui | bool %}
+    # Bundled mode: vLLM is reachable only via the docker network.
+    # Open WebUI talks to it over the compose-default DNS name 'vllm'.
+    expose:
+      - "8000"
+{% else %}
     ports:
       - "0.0.0.0:8000:8000"
+{% endif %}
     volumes:
       - vllm_data:/root/.cache/huggingface
     environment:
@@ -45,5 +52,29 @@ services:
               count: all
               capabilities: [gpu]
 
+{% if bundle_open_webui | bool %}
+  #--------------------------------------------
+  # Open WebUI — chat interface in front of vLLM
+  #--------------------------------------------
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:{{ open_webui_version }}
+    container_name: open-webui
+    restart: unless-stopped
+    depends_on:
+      - vllm
+    ports:
+      # Bound to localhost so only Nginx (on the host) can reach it.
+      - "127.0.0.1:3000:8080"
+    volumes:
+      - open_webui_data:/app/backend/data
+    environment:
+      - OPENAI_API_BASE_URL=http://vllm:8000/v1
+      - OPENAI_API_KEY=sk-modelmover-local
+      - ANONYMIZED_TELEMETRY=false
+{% endif %}
+
 volumes:
   vllm_data:
+{% if bundle_open_webui | bool %}
+  open_webui_data:
+{% endif %}

@@ -4,3 +4,8 @@
     msg: "Rebooting to load NVIDIA driver"
     reboot_timeout: 600
   listen: reboot if driver newly installed
+
+- name: Restart nginx
+  ansible.builtin.systemd_service:
+    name: nginx
+    state: restarted

@@ -1,0 +1,52 @@
+---
+# Nginx reverse proxy + Let's Encrypt for the bundled Open WebUI.
+# Ported from apps/linode-marketplace-gpt-oss/roles/gpt-oss/tasks/nginx.yml.
+# Runs only when bundle_open_webui is true (gated by tasks/main.yml import).
+
+- name: Install Nginx
+  ansible.builtin.apt:
+    name: nginx
+    state: present
+    update_cache: true
+
+- name: Create Nginx vhost configuration
+  ansible.builtin.template:
+    src: nginx.conf.j2
+    dest: "/etc/nginx/sites-available/{{ _domain }}"
+    mode: '0644'
+
+- name: Enable vhost for {{ _domain }}
+  ansible.builtin.file:
+    src: "/etc/nginx/sites-available/{{ _domain }}"
+    dest: "/etc/nginx/sites-enabled/{{ _domain }}"
+    state: link
+
+- name: Disable Nginx default vhost
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+
+- name: Enable and start Nginx
+  ansible.builtin.systemd_service:
+    name: nginx
+    state: started
+    enabled: true
+
+- name: Allow HTTP (80) for Let's Encrypt challenge + redirect
+  community.general.ufw:
+    rule: allow
+    port: '80'
+    proto: tcp
+
+- name: Allow HTTPS (443) for Open WebUI
+  community.general.ufw:
+    rule: allow
+    port: '443'
+    proto: tcp
+
+- name: Install SSL certificate via Let's Encrypt
+  ansible.builtin.import_role:
+    name: certbot_ssl
+  vars:
+    webserver_stack: lemp
+  notify: Restart nginx

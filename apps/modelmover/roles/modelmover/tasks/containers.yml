@@ -52,13 +52,8 @@
     dest: "{{ docker_directory }}/docker-compose.yml"
     mode: '0644'
 
-- name: Pull vLLM container image
-  community.docker.docker_image:
-    name: "vllm/vllm-openai:v0.14.0"
-    source: pull
-
-- name: Bring up the vLLM container
+- name: Pull all images and bring up containers (vLLM + Open WebUI when bundled)
   community.docker.docker_compose_v2:
     project_src: "{{ docker_directory }}"
     state: present
-    pull: never
+    pull: always

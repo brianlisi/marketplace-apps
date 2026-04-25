@@ -29,3 +29,20 @@ vllm_dtype: ""
 
 # UDF: Optional quantization (e.g. "awq", "gptq", "fp8"). Leave blank for none.
 vllm_quantization: ""
+
+# --- Open WebUI integration (v0.2) ---
+# UDF: Bundle Open WebUI as a chat interface in front of vLLM.
+# When true (default): vLLM is internal-only on the docker network; Nginx + Let's
+# Encrypt terminate HTTPS on 443 and reverse-proxy to Open WebUI.
+# When false: deploy is identical to v0.1 — vLLM exposed publicly on 8000, no UI.
+# v0.2 limitation: switching modes requires redeploy (no dual-access at runtime).
+bundle_open_webui: true
+
+# UDF: Open WebUI image tag. Pinned (NOT 'main'/'latest') so version bumps are
+# explicit. Bump deliberately and re-test before changing.
+open_webui_version: "v0.6.10"
+
+# UDF: Email for the auto-created Open WebUI admin account. Required when
+# bundle_open_webui is true. Password is auto-generated at provision time and
+# written to /root/modelmover-credentials.txt (mode 0600).
+open_webui_admin_email: ""

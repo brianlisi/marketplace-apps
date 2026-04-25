@@ -1,0 +1,56 @@
+---
+# Wait for Open WebUI to come up, create the initial admin account, and write
+# the credentials to /root/modelmover-credentials.txt (mode 0600). Runs only
+# when bundle_open_webui is true.
+#
+# Idempotent re-run: if the credentials file already exists from a prior run,
+# skip the wait/signup/write tasks entirely. Open WebUI returns 403 on the
+# signup endpoint once any user exists in the DB (admin must approve further
+# signups via the UI), so a re-run would otherwise fail.
+
+- name: Check whether bootstrap admin credentials already exist
+  ansible.builtin.stat:
+    path: /root/modelmover-credentials.txt
+  register: modelmover_creds_stat
+
+- name: Wait for Open WebUI HTTP to start
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:3000/"
+    method: GET
+    status_code: [200]
+  register: modelmover_openwebui_health
+  until: modelmover_openwebui_health.status == 200
+  retries: 60
+  delay: 5
+  when: not modelmover_creds_stat.stat.exists
+
+- name: Create Open WebUI initial admin account
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:3000/api/v1/auths/signup"
+    method: POST
+    body_format: json
+    status_code: [200]
+    return_content: false
+    body:
+      name: "ModelMover Admin"
+      email: "{{ open_webui_admin_email }}"
+      password: "{{ open_webui_admin_password }}"
+    headers:
+      Content-Type: 'application/json'
+  when: not modelmover_creds_stat.stat.exists
+
+- name: Write credentials file (mode 0600)
+  ansible.builtin.copy:
+    dest: /root/modelmover-credentials.txt
+    owner: root
+    group: root
+    mode: '0600'
+    content: |
+      ModelMover Open WebUI admin credentials
+      ========================================
+      URL:      https://{{ _domain }}/
+      Email:    {{ open_webui_admin_email }}
+      Password: {{ open_webui_admin_password }}
+
+      Rotate the password from the WebUI account settings after first login.
+  when: not modelmover_creds_stat.stat.exists
