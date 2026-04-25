@@ -1,0 +1,18 @@
+---
+# Post-deploy tasks: write a friendly login banner.
+
+- name: Render MOTD with deploy summary
+  ansible.builtin.template:
+    src: motd.j2
+    dest: /etc/motd
+    mode: '0644'
+
+- name: Output deploy summary to playbook log
+  ansible.builtin.debug:
+    msg: |
+      ===========================================
+      ModelMover deploy complete.
+      Endpoint:  http://{{ ansible_default_ipv4.address }}:8000
+      Model:     {{ huggingface_model_id }}
+      Summary:   /root/modelmover-deploy.txt
+      ===========================================

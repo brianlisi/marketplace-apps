@@ -1,0 +1,49 @@
+services:
+
+  #--------------------------------------------
+  # vLLM — serves user-provided open-weight model
+  #--------------------------------------------
+  vllm:
+    image: vllm/vllm-openai:v0.14.0
+    container_name: vllm
+    restart: unless-stopped
+    shm_size: 8g
+    ports:
+      - "0.0.0.0:8000:8000"
+    volumes:
+      - vllm_data:/root/.cache/huggingface
+    environment:
+      - HF_HOME=/root/.cache/huggingface
+{% if huggingface_token | length > 0 %}
+      - HF_TOKEN={{ huggingface_token }}
+{% endif %}
+      - PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+    command:
+      - --model={{ huggingface_model_id }}
+      - --max-model-len={{ vllm_max_model_len | default(16384) }}
+      - --gpu-memory-utilization={{ vllm_gpu_memory_utilization | default(0.90) }}
+      - --host=0.0.0.0
+      - --port=8000
+      - --served-model-name={{ huggingface_model_id }}
+{% if vllm_dtype | length > 0 %}
+      - --dtype={{ vllm_dtype }}
+{% endif %}
+{% if vllm_quantization | length > 0 %}
+      - --quantization={{ vllm_quantization }}
+{% endif %}
+    healthcheck:
+      test: ["CMD", "curl", "-f", "-s", "http://localhost:8000/v1/models"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 600s
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+volumes:
+  vllm_data:

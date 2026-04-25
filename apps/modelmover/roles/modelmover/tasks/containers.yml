@@ -1,0 +1,62 @@
+---
+# Docker + Docker Compose + vLLM container
+
+- name: Install Docker repository signing key
+  ansible.builtin.shell: |
+    install -m 0755 -d /etc/apt/keyrings
+    curl -fsSL https://download.docker.com/linux/ubuntu/gpg \
+      | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
+    chmod a+r /etc/apt/keyrings/docker.gpg
+  args:
+    creates: /etc/apt/keyrings/docker.gpg
+
+- name: Add Docker apt repository
+  ansible.builtin.apt_repository:
+    repo: "deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu noble stable"
+    state: present
+    filename: docker
+
+- name: Install Docker engine, CLI, and Compose plugin
+  ansible.builtin.apt:
+    name:
+      - docker-ce
+      - docker-ce-cli
+      - containerd.io
+      - docker-buildx-plugin
+      - docker-compose-plugin
+    state: present
+    update_cache: true
+
+- name: Configure Docker to use NVIDIA container runtime
+  ansible.builtin.command: nvidia-ctk runtime configure --runtime=docker
+  register: ctk_configure
+  changed_when: "'Setting changed' in ctk_configure.stdout"
+
+- name: Restart Docker daemon to pick up NVIDIA runtime
+  ansible.builtin.systemd:
+    name: docker
+    state: restarted
+    enabled: true
+
+- name: Ensure deploy directory exists
+  ansible.builtin.file:
+    path: "{{ docker_directory }}"
+    state: directory
+    mode: '0755'
+
+- name: Render docker-compose template with user-provided model
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ docker_directory }}/docker-compose.yml"
+    mode: '0644'
+
+- name: Pull vLLM container image
+  community.docker.docker_image:
+    name: "vllm/vllm-openai:v0.14.0"
+    source: pull
+
+- name: Bring up the vLLM container
+  community.docker.docker_compose_v2:
+    project_src: "{{ docker_directory }}"
+    state: present
+    pull: never

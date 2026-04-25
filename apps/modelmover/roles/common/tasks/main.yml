@@ -1,0 +1,6 @@
+---
+# Common tasks: UFW firewall baseline.
+# Mirrors upstream gpt-oss role/common.
+
+- name: Apply UFW firewall rules
+  ansible.builtin.import_tasks: ufw_rules.yml

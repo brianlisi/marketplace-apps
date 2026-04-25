@@ -1,0 +1,27 @@
+---
+# Baseline UFW rules. The vLLM port 8000 is opened later, after deploy succeeds,
+# in roles/modelmover/tasks/modelmover.yml.
+
+- name: Install UFW
+  ansible.builtin.apt:
+    name: ufw
+    state: present
+    update_cache: true
+
+- name: Allow SSH (22)
+  community.general.ufw:
+    rule: allow
+    port: '22'
+    proto: tcp
+
+- name: Set default deny inbound, allow outbound
+  community.general.ufw:
+    direction: "{{ item.direction }}"
+    policy: "{{ item.policy }}"
+  loop:
+    - { direction: incoming, policy: deny }
+    - { direction: outgoing, policy: allow }
+
+- name: Enable UFW
+  community.general.ufw:
+    state: enabled

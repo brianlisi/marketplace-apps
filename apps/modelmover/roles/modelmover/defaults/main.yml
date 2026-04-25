@@ -1,0 +1,31 @@
+---
+# ModelMover role defaults
+# These can be overridden by Marketplace UDFs at deploy time.
+
+docker_directory: '/opt/modelmover'
+
+# --- User-provided model ---
+# UDF: Hugging Face model ID. Required.
+# Examples:
+#   mistralai/Mistral-7B-Instruct-v0.3   (no auth, recommended for first deploy)
+#   meta-llama/Llama-3.1-8B-Instruct     (gated — requires HF token)
+#   Qwen/Qwen2.5-7B-Instruct             (no auth)
+#   deepseek-ai/DeepSeek-V2-Lite         (no auth)
+huggingface_model_id: "mistralai/Mistral-7B-Instruct-v0.3"
+
+# UDF: Hugging Face access token. Optional — only needed for gated models.
+huggingface_token: ""
+
+# --- vLLM tuning ---
+# UDF: Max context length the deployed model will accept.
+vllm_max_model_len: 16384
+
+# UDF: Fraction of GPU memory vLLM is allowed to use (0.0 - 1.0).
+vllm_gpu_memory_utilization: 0.90
+
+# UDF: Optional dtype override (e.g. "float16", "bfloat16", "float32").
+# Leave blank for vLLM auto-detection.
+vllm_dtype: ""
+
+# UDF: Optional quantization (e.g. "awq", "gptq", "fp8"). Leave blank for none.
+vllm_quantization: ""

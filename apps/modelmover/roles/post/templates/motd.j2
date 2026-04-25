@@ -1,0 +1,18 @@
+
+=======================================================
+  ModelMover by MobileRider Networks
+  Bring your model. Live in 30 minutes.
+=======================================================
+
+  Model:        {{ huggingface_model_id }}
+  vLLM endpoint http://{{ ansible_default_ipv4.address }}:8000
+  OpenAI base   http://{{ ansible_default_ipv4.address }}:8000/v1
+
+  Test:
+    curl http://{{ ansible_default_ipv4.address }}:8000/v1/models
+
+  Container logs:
+    docker logs -f vllm
+
+  Deploy summary written to /root/modelmover-deploy.txt
+=======================================================

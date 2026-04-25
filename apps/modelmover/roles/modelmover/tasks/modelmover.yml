@@ -1,0 +1,59 @@
+---
+# Health check + deploy summary
+
+- name: Wait for vLLM /v1/models to respond (model download + load can take 5-15 min)
+  ansible.builtin.uri:
+    url: "http://localhost:8000/v1/models"
+    method: GET
+    status_code: [200]
+  register: vllm_health
+  until: vllm_health.status == 200
+  retries: 90
+  delay: 15
+
+- name: Sample chat completion to verify the model actually responds
+  ansible.builtin.uri:
+    url: "http://localhost:8000/v1/chat/completions"
+    method: POST
+    body_format: json
+    body:
+      model: "{{ huggingface_model_id }}"
+      messages:
+        - role: user
+          content: "Reply with the single word: ready"
+      max_tokens: 8
+      temperature: 0
+    status_code: [200]
+  register: chat_check
+  retries: 5
+  delay: 10
+  until: chat_check.status == 200
+
+- name: Open port 8000 on UFW for inbound API traffic
+  community.general.ufw:
+    rule: allow
+    port: '8000'
+    proto: tcp
+
+- name: Write deploy summary to /root/modelmover-deploy.txt
+  ansible.builtin.copy:
+    dest: /root/modelmover-deploy.txt
+    mode: '0644'
+    content: |
+      ModelMover v0.1 deployment summary
+      ===================================
+      Model:        {{ huggingface_model_id }}
+      Deployed at:  {{ ansible_date_time.iso8601 }}
+      Endpoint:     http://{{ ansible_default_ipv4.address }}:8000
+      OpenAI base:  http://{{ ansible_default_ipv4.address }}:8000/v1
+      API key:      not-needed
+
+      Smoke test (from your laptop):
+        curl http://{{ ansible_default_ipv4.address }}:8000/v1/models
+        curl -X POST http://{{ ansible_default_ipv4.address }}:8000/v1/chat/completions \
+          -H "Content-Type: application/json" \
+          -d '{"model": "{{ huggingface_model_id }}", "messages": [{"role": "user", "content": "hello"}]}'
+
+      Drop into existing OpenAI-API client code:
+        export OPENAI_API_BASE=http://{{ ansible_default_ipv4.address }}:8000/v1
+        export OPENAI_API_KEY=not-needed

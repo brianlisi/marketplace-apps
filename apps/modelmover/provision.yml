@@ -1,0 +1,32 @@
+---
+# ModelMover - pre-flight provisioning
+# Verifies GPU presence, sets up sudo user, captures Marketplace UDFs.
+
+- name: Setting up environment
+  hosts: localhost
+  connection: local
+  any_errors_fatal: true
+  user: root
+  vars_files: [group_vars/linode/vars]
+  tasks:
+
+    - name: Ensure instance has GPU before continuing
+      ansible.builtin.import_tasks: ../linode_helpers/roles/gpu_utils/tasks/main.yml
+      vars:
+        gpu_required: true
+
+    - name: Generating sudo user and password
+      ansible.builtin.import_tasks: ../linode_helpers/roles/sudouser/tasks/main.yml
+
+    - name: Persist user-provided model ID into vars
+      ansible.builtin.blockinfile:
+        insertafter: EOF
+        path: group_vars/linode/vars
+        block: |
+          # ModelMover deploy parameters (captured from UDFs)
+          huggingface_model_id: "{{ huggingface_model_id | default('mistralai/Mistral-7B-Instruct-v0.3') }}"
+          huggingface_token: "{{ huggingface_token | default('') }}"
+          vllm_max_model_len: {{ vllm_max_model_len | default(16384) }}
+          vllm_gpu_memory_utilization: {{ vllm_gpu_memory_utilization | default(0.90) }}
+          vllm_dtype: "{{ vllm_dtype | default('') }}"
+          vllm_quantization: "{{ vllm_quantization | default('') }}"

@@ -1,0 +1,6 @@
+# ModelMover deploy variables.
+# This file is appended to at provision time when running through the Linode
+# Marketplace pipeline. For local/dev runs, you can override values via
+# `-e` extra-vars on the ansible-playbook command line.
+
+mode: "production"
